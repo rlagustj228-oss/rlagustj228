@@ -234,6 +234,20 @@ Redis 등으로 교체 권장).
   설정 여부를 숨기지 않는다. 사업자등록번호 등 나머지 사업자 정보는 운영자가
   직접 채워야 한다.
 
+### 배포 준비 (PHASE 11)
+
+- `lib/prisma.ts`: `pg.Pool`을 직접 생성해 `@vercel/functions`의
+  `attachDatabasePool()`로 등록한 뒤 `PrismaPg` 어댑터에 전달하도록 변경했다.
+  Vercel 서버리스 함수가 유휴 커넥션을 안전하게 정리하도록 돕는 Vercel 공식
+  권장 패턴이며, `VERCEL_URL`이 없는 환경(로컬 개발 등)에서는 사실상 동작하지
+  않아 항상 호출해도 안전하다.
+- 실제 배포 절차(Supabase 프로젝트 생성, Vercel 환경변수, 프로덕션 마이그레이션,
+  도메인 연결, Toss 테스트→운영 키 전환, 배포 후 점검)는
+  [`docs/DEPLOYMENT.md`](./DEPLOYMENT.md)에 단계별로 정리했다.
+- 실제 배포(Vercel/Supabase 계정 생성, 도메인 구매, PG 가맹 심사 등)는 이 환경에서
+  대신 수행할 수 없는 운영자 고유의 절차이므로, 코드와 마이그레이션은 배포 가능한
+  상태로 준비하고 절차를 문서화하는 것으로 마무리했다.
+
 ## PHASE 로드맵
 
 | PHASE | 내용 | 상태 |
@@ -248,4 +262,4 @@ Redis 등으로 교체 권장).
 | 8 | 유료 결과 화면 (/result/[orderId], 결과 공유) | ✅ 완료 |
 | 9 | 관리자 페이지 (/admin, 대시보드, 주문검색/환불) | ✅ 완료 |
 | 10 | SEO (metadata/OG/sitemap/robots/JSON-LD, 약관 페이지) | ✅ 완료 |
-| 11 | 배포 | 예정 |
+| 11 | 배포 준비 (docs/DEPLOYMENT.md, Vercel 커넥션 풀 대응) | ✅ 완료 (실 배포는 운영자 몫) |

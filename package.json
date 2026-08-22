@@ -21,10 +21,12 @@
     "@prisma/adapter-pg": "^7.9.1",
     "@prisma/client": "^7.9.1",
     "@tosspayments/tosspayments-sdk": "^2.8.1",
+    "@vercel/functions": "^3.9.5",
     "bcryptjs": "^3.0.3",
     "lunar-javascript": "^1.7.7",
     "next": "16.3.2",
     "openai": "^7.5.0",
+    "pg": "^8.23.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "zod": "^4.4.3"
@@ -32,6 +34,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "dotenv": "^17.4.2",

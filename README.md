@@ -89,4 +89,12 @@ Prisma 7의 구조 변경(driver adapter, 커스텀 Client output, `prisma.confi
   권한 차단/환불 시나리오를 HTTP + 단위 테스트로 검증)
 - **PHASE 10 — SEO**: ✅ 완료 (metadata/Open Graph 이미지/sitemap/robots/JSON-LD,
   이용약관·개인정보처리방침·환불정책 페이지)
-- **PHASE 11 — 배포**: 다음 단계
+- **PHASE 11 — 배포 준비**: ✅ 완료 (Vercel 커넥션 풀 대응(`attachDatabasePool`),
+  [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md)에 Supabase/Vercel/도메인/Toss 실전
+  전환 단계별 절차 정리. 실제 계정 생성·PG 가맹 심사·도메인 구매는 운영자가 직접
+  진행해야 하는 절차입니다)
+
+## 배포
+
+실제 배포(Vercel + Supabase) 절차는 [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md)를
+참고하세요.
