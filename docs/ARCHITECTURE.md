@@ -214,6 +214,26 @@ Redis 등으로 교체 권장).
   취소 API가 성공했을 때만 상태를 바꾼다. `lib/payments/refundOrder.test.ts`로
   성공/실패/이미처리됨/존재하지않음 4개 시나리오를 실제 DB에 대해 검증했다.
 
+### SEO (PHASE 10)
+
+- `app/layout.tsx`: `metadataBase`, 제목 템플릿, `keywords`(요구사항 30의 키워드 목록
+  전체), `openGraph`/`twitter` 메타데이터, `WebSite` JSON-LD(공식 가이드대로
+  `<script type="application/ld+json">` + XSS 방지를 위한 `<` 이스케이프).
+- `app/opengraph-image.tsx`: `next/og`의 `ImageResponse`로 공유 카드 이미지를
+  코드로 생성(빌드 타임에 정적 최적화됨). 별도 폰트 파일 없이도 한글이 정상
+  렌더링됨을 실제 이미지 생성 결과로 확인했다.
+- `app/sitemap.ts` / `app/robots.ts`: 공개 정적 페이지(`/`, `/saju`, `/terms`,
+  `/privacy`, `/refund`)만 sitemap에 포함하고, 개인화·비공개 경로
+  (`/admin`, `/checkout`, `/payment`, `/result`, `/saju/free`, `/api`)는
+  robots.txt에서 크롤링을 막는다.
+- `/terms`, `/privacy`, `/refund`: 이용약관(면책조항 포함, 사주 결과를 의료·법률·
+  투자 판단 근거로 쓰지 말 것을 명시), 개인정보처리방침(수집 항목 최소화, Toss/
+  OpenAI 처리위탁 명시), 환불정책(전자상거래법 청약철회 제한 사유와 실제 환불
+  가능 사유 구분)을 갖췄다. 문의처는 `ADMIN_EMAIL` 환경변수를 그대로 노출하고,
+  값이 없으면 "운영자 이메일(관리자 설정 필요)"라고 명시적으로 표시해 실제
+  설정 여부를 숨기지 않는다. 사업자등록번호 등 나머지 사업자 정보는 운영자가
+  직접 채워야 한다.
+
 ## PHASE 로드맵
 
 | PHASE | 내용 | 상태 |
@@ -227,5 +247,5 @@ Redis 등으로 교체 권장).
 | 7 | 결제 검증 (confirmOrder, webhook, refundOrder) | ✅ 완료 |
 | 8 | 유료 결과 화면 (/result/[orderId], 결과 공유) | ✅ 완료 |
 | 9 | 관리자 페이지 (/admin, 대시보드, 주문검색/환불) | ✅ 완료 |
-| 10 | SEO | 예정 |
+| 10 | SEO (metadata/OG/sitemap/robots/JSON-LD, 약관 페이지) | ✅ 완료 |
 | 11 | 배포 | 예정 |

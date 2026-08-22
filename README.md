@@ -87,4 +87,6 @@ Prisma 7의 구조 변경(driver adapter, 커스텀 Client output, `prisma.confi
 - **PHASE 9 — 관리자 페이지**: ✅ 완료 (`/admin` 로그인, `/admin/dashboard`,
   `/admin/orders`, 환불. `npm run admin:create`로 최초 계정 생성, 실제 로그인/
   권한 차단/환불 시나리오를 HTTP + 단위 테스트로 검증)
-- **PHASE 10 — SEO**: 다음 단계
+- **PHASE 10 — SEO**: ✅ 완료 (metadata/Open Graph 이미지/sitemap/robots/JSON-LD,
+  이용약관·개인정보처리방침·환불정책 페이지)
+- **PHASE 11 — 배포**: 다음 단계
