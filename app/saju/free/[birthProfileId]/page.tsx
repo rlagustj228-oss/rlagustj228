@@ -6,6 +6,7 @@ import { getSessionId } from "@/lib/session";
 import { generateFreeInsights } from "@/lib/saju";
 import type { SajuCalculationResult } from "@/types/saju";
 import { OhaengChart } from "@/components/saju/OhaengChart";
+import { ShareKeywordsButton } from "@/components/saju/ShareKeywordsButton";
 
 export const metadata: Metadata = {
   title: "무료 사주 결과 | 사주톡",
@@ -62,6 +63,12 @@ export default async function SajuFreeResultPage({
                 {keyword}
               </span>
             ))}
+          </div>
+          <div className="mt-4">
+            <ShareKeywordsButton
+              dayPillarGanZhi={calculation.pillars.day.ganZhi}
+              keywords={insights.keywords}
+            />
           </div>
         </section>
 

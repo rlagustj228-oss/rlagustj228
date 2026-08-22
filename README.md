@@ -81,4 +81,6 @@ Prisma 7의 구조 변경(driver adapter, 커스텀 Client output, `prisma.confi
   실제 요청으로 확인)
 - **PHASE 7 — 결제 검증**: ✅ 완료 (`confirmOrder` 3중 검증, `/payment/success`,
   webhook, `refundOrder`. 실제 DB로 정상승인/중복호출/금액조작/승인실패 시나리오 검증)
-- **PHASE 8 — 유료 결과 화면**: 다음 단계
+- **PHASE 8 — 유료 결과 화면**: ✅ 완료 (`/result/[orderId]`, 미결제/타인 세션 차단을
+  실제 요청으로 확인, 결과 공유 버튼)
+- **PHASE 9 — 관리자 페이지**: 다음 단계
