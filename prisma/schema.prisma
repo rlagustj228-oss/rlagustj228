@@ -1,0 +1,273 @@
+// 사주톡 데이터베이스 스키마
+// 데이터소스 URL은 prisma.config.ts(CLI용)와 lib/prisma.ts(런타임, driver adapter)에서
+// 각각 process.env.DATABASE_URL을 읽어 사용한다. Prisma 7부터 datasource 블록에는
+// url을 직접 적지 않는다 (docs/ARCHITECTURE.md 참고).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ── Enums ─────────────────────────────────────────────────────────
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum CalendarType {
+  SOLAR // 양력
+  LUNAR // 음력
+}
+
+enum ReportTier {
+  FREE
+  PAID
+}
+
+/// 주문 상태. 결제 흐름 전체를 대표하는 단일 상태값.
+enum OrderStatus {
+  READY // 주문 생성, 결제 대기
+  PAID // 결제 승인 완료
+  FAILED // 결제 실패
+  CANCELLED // 결제 전/직후 사용자 취소
+  REFUNDED // 관리자 환불 처리 완료
+}
+
+/// Toss 결제 건 자체의 상태 (Order.status와 별도로, PG 응답을 그대로 반영)
+enum PaymentStatus {
+  PAID
+  FAILED
+  CANCELLED
+  PARTIAL_CANCELLED
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  ADMIN
+}
+
+enum AiGenerationStatus {
+  SUCCESS
+  FAILED
+}
+
+// ── Core models ───────────────────────────────────────────────────
+
+/// MVP는 회원가입을 강제하지 않는다. User는 향후 로그인 기능을 위한 확장 포인트이며,
+/// 현재는 BirthProfile/Order가 sessionId(익명 쿠키)로도 연결될 수 있다.
+model User {
+  id        String   @id @default(cuid())
+  email     String?  @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  birthProfiles BirthProfile[]
+  orders        Order[]
+
+  @@map("users")
+}
+
+/// 사용자가 입력한 사주 원본 정보. 이름은 선택 입력.
+model BirthProfile {
+  id            String       @id @default(cuid())
+  userId        String?
+  sessionId     String
+  name          String?
+  gender        Gender
+  calendarType  CalendarType
+  isLeapMonth   Boolean      @default(false)
+  birthDate     DateTime     @db.Date
+  birthTime     String? // "HH:mm" (24h), 시간 모름이면 null
+  isTimeUnknown Boolean      @default(false)
+  birthCountry  String       @default("KR")
+  birthRegion   String?
+  createdAt     DateTime     @default(now())
+
+  user            User?            @relation(fields: [userId], references: [id])
+  sajuCalculation SajuCalculation?
+  orders          Order[]
+
+  @@index([sessionId])
+  @@map("birth_profiles")
+}
+
+/// 사주 계산 엔진(lib/saju)의 결정론적 산출물. AI는 이 결과만 입력받아 해석한다.
+model SajuCalculation {
+  id             String   @id @default(cuid())
+  birthProfileId String   @unique
+  yearPillar     String // 년주 (예: "갑자")
+  monthPillar    String // 월주
+  dayPillar      String // 일주
+  hourPillar     String? // 시주, 출생시간 모르면 null
+  ohaeng         Json // 오행 분포 { wood, fire, earth, metal, water }
+  sipsin         Json // 십신 분석 결과
+  rawResult      Json // 계산 엔진 전체 원본 출력 (AI 프롬프트 입력값)
+  engineVersion  String // 계산 기준 버전 (docs/SAJU_RULES.md 확정본과 매칭)
+  createdAt      DateTime @default(now())
+
+  birthProfile BirthProfile @relation(fields: [birthProfileId], references: [id])
+  reports      SajuReport[]
+
+  @@map("saju_calculations")
+}
+
+/// AI가 생성한 해석 텍스트. tier=FREE는 orderId 없이 생성, tier=PAID는 orderId당 1건만
+/// 존재하도록 orderId에 UNIQUE 제약을 걸어 AI 재호출을 DB 레벨에서 차단한다.
+model SajuReport {
+  id                String     @id @default(cuid())
+  sajuCalculationId String
+  orderId           String?    @unique
+  tier              ReportTier
+  content           Json
+  aiModel           String?
+  createdAt         DateTime   @default(now())
+
+  sajuCalculation  SajuCalculation   @relation(fields: [sajuCalculationId], references: [id])
+  order            Order?            @relation(fields: [orderId], references: [orderId])
+  aiGenerationLogs AiGenerationLog[]
+
+  @@index([sajuCalculationId])
+  @@map("saju_reports")
+}
+
+/// 판매 상품. MVP는 단일 상품(AI 사주 상세 분석, 1,900원)이지만 확장 가능하도록 테이블로 분리.
+/// 가격은 항상 여기서 서버가 조회하며, 클라이언트가 보낸 금액은 신뢰하지 않는다.
+model Product {
+  id        String   @id @default(cuid())
+  code      String   @unique // 예: "SAJU_DETAIL"
+  name      String
+  price     Int // KRW, 정수
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  orders Order[]
+
+  @@map("products")
+}
+
+/// 주문. orderId는 Toss에 전달하는 외부 노출용 식별자(고유), id는 내부 PK.
+model Order {
+  id             String      @id @default(cuid())
+  orderId        String      @unique
+  sessionId      String
+  userId         String?
+  productId      String
+  birthProfileId String
+  amount         Int // 서버가 Product.price로 확정한 금액 (KRW)
+  status         OrderStatus @default(READY)
+  createdAt      DateTime    @default(now())
+  paidAt         DateTime?
+  cancelledAt    DateTime?
+
+  product          Product           @relation(fields: [productId], references: [id])
+  birthProfile     BirthProfile      @relation(fields: [birthProfileId], references: [id])
+  user             User?             @relation(fields: [userId], references: [id])
+  payment          Payment?
+  sajuReport       SajuReport?
+  aiGenerationLogs AiGenerationLog[]
+
+  @@index([sessionId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+/// Toss 결제 승인/취소 결과. paymentKey는 Toss가 발급하는 결제 건 고유키.
+model Payment {
+  id          String        @id @default(cuid())
+  orderId     String        @unique
+  paymentKey  String        @unique
+  provider    String        @default("TOSS")
+  method      String? // 카드, 간편결제 등 Toss가 반환하는 결제수단
+  amount      Int
+  status      PaymentStatus
+  approvedAt  DateTime?
+  rawResponse Json? // Toss 승인 API 원본 응답 (감사/디버깅용)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  order      Order       @relation(fields: [orderId], references: [orderId])
+  refundLogs RefundLog[]
+
+  @@map("payments")
+}
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  role         AdminRole @default(ADMIN)
+  createdAt    DateTime  @default(now())
+  lastLoginAt  DateTime?
+
+  @@map("admin_users")
+}
+
+/// OpenAI 호출 이력 및 비용 추적. 같은 orderId로 반복 호출되고 있지 않은지
+/// 관리자가 검증할 수 있는 근거 데이터.
+model AiGenerationLog {
+  id               String             @id @default(cuid())
+  sajuReportId     String?
+  orderId          String?
+  model            String
+  promptTokens     Int?
+  completionTokens Int?
+  costEstimate     Decimal?           @db.Decimal(10, 4) // USD 추정치
+  status           AiGenerationStatus
+  errorMessage     String?
+  createdAt        DateTime           @default(now())
+
+  sajuReport SajuReport? @relation(fields: [sajuReportId], references: [id])
+  order      Order?      @relation(fields: [orderId], references: [orderId])
+
+  @@index([orderId])
+  @@map("ai_generation_logs")
+}
+
+// ── 제안 테이블 (관리자 기능 및 웹훅 안정성을 위해 추가 제안) ───────────
+
+/// 관리자 환불 처리 이력. Payment.status 변경과 별도로 감사 로그를 남긴다.
+model RefundLog {
+  id          String   @id @default(cuid())
+  paymentId   String
+  reason      String
+  amount      Int
+  status      String // "SUCCESS" | "FAILED"
+  requestedBy String // 처리한 관리자 이메일
+  rawResponse Json? // Toss 취소 API 원본 응답
+  processedAt DateTime @default(now())
+
+  payment Payment @relation(fields: [paymentId], references: [id])
+
+  @@map("refund_logs")
+}
+
+/// Toss 웹훅 수신 이력. eventId UNIQUE로 동일 이벤트 중복 처리를 방지한다.
+model WebhookEvent {
+  id          String   @id @default(cuid())
+  eventId     String   @unique
+  type        String
+  payload     Json
+  processedAt DateTime @default(now())
+
+  @@map("webhook_events")
+}
+
+/// 관리자 대시보드 조회 속도를 위한 일별 집계 캐시 (배치/온디맨드로 갱신).
+model DailyStat {
+  id             String   @id @default(cuid())
+  date           DateTime @unique @db.Date
+  visitCount     Int      @default(0)
+  freeCalcCount  Int      @default(0)
+  paidOrderCount Int      @default(0)
+  revenue        Int      @default(0)
+  refundAmount   Int      @default(0)
+  updatedAt      DateTime @updatedAt
+
+  @@map("daily_stats")
+}

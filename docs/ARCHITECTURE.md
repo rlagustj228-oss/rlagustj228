@@ -33,16 +33,45 @@ Next.js (App Router, Vercel)
  │   ├─ payments/      Toss 결제 승인/취소 클라이언트
  │   └─ prisma.ts      Prisma Client 싱글턴
  ├─ prisma/schema.prisma
+ ├─ prisma.config.ts   Prisma CLI 설정 (Prisma 7, 프로젝트 루트 필수 위치)
+ ├─ generated/prisma/  Prisma Client 자동 생성 코드 (gitignore, 커밋하지 않음)
  ├─ types/            공유 타입
  └─ utils/            범용 유틸(포맷팅, 검증 등)
 ```
+
+`prisma.config.ts`와 `generated/`는 최초 제안 구조(§7)에 없었지만, Prisma 7의
+필수 요구사항(CLI 설정 파일, 커스텀 Client output)이라 추가했다. 두 파일 모두
+DB 관련 설정/생성물이므로 다른 폴더 규칙과 충돌하지 않는다.
 
 ## DB 개요
 
 `User`(선택) · `BirthProfile` · `SajuCalculation` · `SajuReport` · `Product` ·
 `Order` · `Payment` · `AdminUser` · `AiGenerationLog` (+ 제안: `RefundLog`,
-`WebhookEvent`, `DailyStat`). 상세 컬럼과 관계는 PHASE 2에서 `prisma/schema.prisma`로
-구현하며, 이 문서의 최초 대화 응답에 전체 ERD 설명이 포함되어 있다.
+`WebhookEvent`, `DailyStat`). 전체 컬럼과 관계는 [`prisma/schema.prisma`](../prisma/schema.prisma)에
+구현되어 있다 (PHASE 2 완료).
+
+### Prisma 7 관련 구조 결정 (중요)
+
+이 프로젝트는 최신 안정 버전인 **Prisma 7**을 사용한다. Prisma 5/6 시절의 예제와
+다음 지점에서 구조가 다르므로, 이후 PHASE에서 Prisma를 다룰 때 반드시 이 규칙을
+따른다.
+
+- `datasource db` 블록에 `url = env("DATABASE_URL")`을 적지 않는다. 대신 프로젝트
+  루트의 `prisma.config.ts`가 `DATABASE_URL`을 읽어 CLI(migrate/studio/seed)에 전달한다.
+- Prisma Client는 `node_modules/@prisma/client`가 아니라 **커스텀 output 경로**
+  (`generated/prisma`, 프로젝트 루트에 생성)로 생성된다. `.gitignore`에 등록되어 있으며
+  `npm run db:generate`(`prisma generate`)로 재생성한다. `package.json`의 `postinstall`
+  스크립트가 배포 시 자동으로 이를 실행한다.
+- PostgreSQL 연결은 **driver adapter**(`@prisma/adapter-pg`)를 통해서만 이루어진다.
+  `new PrismaClient()`을 어댑터 없이 호출하면 즉시 에러가 발생한다. 런타임에서는
+  `lib/prisma.ts`의 싱글턴(`prisma`)을 사용한다.
+- 시드 스크립트는 `prisma/seed.ts`이며 `npm run db:seed`(`prisma db seed`)로 실행한다.
+  `Product` 테이블에 `SAJU_DETAIL`(1,900원) 상품 1건을 upsert한다.
+
+로컬 개발 시 실제 PostgreSQL(예: `docker run -p 5432:5432 ... postgres`, 또는 로컬 설치)에
+`DATABASE_URL`을 연결한 뒤 `npm run db:migrate`로 마이그레이션을 적용한다. 운영에서는
+Supabase PostgreSQL의 연결 문자열을 그대로 `DATABASE_URL`에 넣고
+`npm run db:deploy`(`prisma migrate deploy`)로 적용한다(PHASE 11에서 다룸).
 
 ## 결제 검증 3단계 (요약)
 
@@ -55,7 +84,7 @@ Next.js (App Router, Vercel)
 | PHASE | 내용 | 상태 |
 |---|---|---|
 | 1 | 프로젝트 생성 (Next.js/TS/Tailwind, 폴더 구조, env) | ✅ 완료 |
-| 2 | DB 설계 (Prisma schema, Supabase 연결) | 예정 |
+| 2 | DB 설계 (Prisma schema, 로컬 마이그레이션 검증) | ✅ 완료 |
 | 3 | 사주 계산 엔진 | 예정 |
 | 4 | 무료 결과 화면 | 예정 |
 | 5 | AI 분석 | 예정 |

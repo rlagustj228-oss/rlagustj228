@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# prisma (자동 생성 클라이언트 코드, `npm run db:generate`로 재생성)
+/generated/

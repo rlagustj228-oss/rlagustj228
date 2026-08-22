@@ -33,11 +33,26 @@ docs/         설계 문서
 
 ```bash
 npm install
-cp .env.example .env   # 값 채우기 (PHASE 2 이후부터 필요)
+cp .env.example .env   # DATABASE_URL 등 값 채우기
+npm run db:migrate     # 로컬/Supabase PostgreSQL에 스키마 적용
+npm run db:seed        # 상품(1,900원 AI 사주 상세 분석) 시드
 npm run dev
 ```
 
 http://localhost:3000 에서 확인합니다.
+
+### DB 관련 스크립트
+
+| 명령어 | 설명 |
+|---|---|
+| `npm run db:generate` | Prisma Client 재생성 (`generated/prisma`) |
+| `npm run db:migrate` | 로컬 개발 DB에 마이그레이션 생성/적용 |
+| `npm run db:deploy` | 운영 DB에 마이그레이션 적용 (배포용) |
+| `npm run db:studio` | Prisma Studio로 데이터 확인 |
+| `npm run db:seed` | 기본 상품(`SAJU_DETAIL`, 1,900원) 시드 |
+
+Prisma 7의 구조 변경(driver adapter, 커스텀 Client output, `prisma.config.ts`)에
+대한 설명은 [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md#prisma-7-관련-구조-결정-중요)를 참고하세요.
 
 ## 환경변수
 
@@ -52,4 +67,6 @@ http://localhost:3000 에서 확인합니다.
 
 - **PHASE 1 — 프로젝트 생성**: ✅ 완료 (Next.js/TypeScript/Tailwind 스캐폴딩,
   폴더 구조, `.env.example`, 브랜드 랜딩 페이지)
-- **PHASE 2 — DB 설계**: 다음 단계
+- **PHASE 2 — DB 설계**: ✅ 완료 (Prisma 7 schema, 로컬 PostgreSQL에 마이그레이션 및
+  시드 검증 완료)
+- **PHASE 3 — 사주 계산 엔진**: 다음 단계
