@@ -73,6 +73,16 @@ DB 관련 설정/생성물이므로 다른 폴더 규칙과 충돌하지 않는�
 Supabase PostgreSQL의 연결 문자열을 그대로 `DATABASE_URL`에 넣고
 `npm run db:deploy`(`prisma migrate deploy`)로 적용한다(PHASE 11에서 다룸).
 
+`package.json`의 `overrides.deepmerge-ts`: `prisma@7.9.1`이 의존하는
+`@prisma/config`가 `deepmerge-ts<8.0.0`(스택 소진 취약점,
+[GHSA-ggr8-5vv4-36mx](https://github.com/advisories/GHSA-ggr8-5vv4-36mx))을 물고
+있어 `npm audit`가 high severity로 표시했다. `prisma`를 6.x로 내리는
+`npm audit fix --force` 대신, npm `overrides`로 `deepmerge-ts`만 8.0.2로
+강제 승격했다 — 8.0.0의 유일한 breaking change는 `deepmergeCustom` 제네릭
+순서(타입 레벨만 영향, 컴파일된 `@prisma/config` 런타임 코드는 영향 없음)이며,
+override 적용 후 `npm audit`가 0건, `prisma validate`/`migrate status`/
+`db seed`와 전체 테스트·빌드가 모두 정상 동작함을 확인했다.
+
 ## 결제 검증 3단계 (요약)
 
 1. 금액 검증: Toss 승인 응답의 `totalAmount` === `Order.amount`
