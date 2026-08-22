@@ -37,6 +37,7 @@ cp .env.example .env   # DATABASE_URL 등 값 채우기
 npm run db:migrate     # 로컬/Supabase PostgreSQL에 스키마 적용
 npm run db:seed        # 상품(1,900원 AI 사주 상세 분석) 시드
 npm run dev
+npm run test            # 사주 계산 엔진 등 단위 테스트 (Vitest)
 ```
 
 http://localhost:3000 에서 확인합니다.
@@ -69,4 +70,6 @@ Prisma 7의 구조 변경(driver adapter, 커스텀 Client output, `prisma.confi
   폴더 구조, `.env.example`, 브랜드 랜딩 페이지)
 - **PHASE 2 — DB 설계**: ✅ 완료 (Prisma 7 schema, 로컬 PostgreSQL에 마이그레이션 및
   시드 검증 완료)
-- **PHASE 3 — 사주 계산 엔진**: 다음 단계
+- **PHASE 3 — 사주 계산 엔진**: ✅ 완료 (`lib/saju`, `lunar-javascript` 기반, 계산 기준은
+  [`docs/SAJU_RULES.md`](./docs/SAJU_RULES.md), `npm run test`로 검증)
+- **PHASE 4 — 무료 결과 화면**: 다음 단계

@@ -85,7 +85,7 @@ Supabase PostgreSQL의 연결 문자열을 그대로 `DATABASE_URL`에 넣고
 |---|---|---|
 | 1 | 프로젝트 생성 (Next.js/TS/Tailwind, 폴더 구조, env) | ✅ 완료 |
 | 2 | DB 설계 (Prisma schema, 로컬 마이그레이션 검증) | ✅ 완료 |
-| 3 | 사주 계산 엔진 | 예정 |
+| 3 | 사주 계산 엔진 (lib/saju, lunar-javascript 기반) | ✅ 완료 |
 | 4 | 무료 결과 화면 | 예정 |
 | 5 | AI 분석 | 예정 |
 | 6 | 결제 (Toss 연동) | 예정 |

@@ -1,0 +1,166 @@
+import { Lunar, Solar } from "lunar-javascript";
+import { JIJI_MAP, ganOhaeng, ganToHangul, sipsinToHangul, zhiOhaeng, zhiToHangul } from "./hanja";
+import type {
+  OhaengDistribution,
+  Pillar,
+  SajuCalculationResult,
+  SajuInput,
+} from "@/types/saju";
+
+// docs/SAJU_RULES.md에서 확정한 계산 기준의 버전. 기준이 바뀌면 반드시 올린다.
+export const SAJU_ENGINE_VERSION = "2026.1";
+
+// 자시(23:00~00:59) 경계 처리 기준: 1 = 23시부터 익일 일주 적용(조자시, 전통 명리학 관점).
+// docs/SAJU_RULES.md 참고. lunar-javascript의 EightChar.setSect(1)에 대응한다.
+const DAY_SECT: 1 | 2 = 1;
+
+// 출생시간을 모를 때 연/월주 계산(절기 경계) 시 가정하는 시각.
+const UNKNOWN_TIME_ASSUMED_HOUR = 12;
+const UNKNOWN_TIME_ASSUMED_MINUTE = 0;
+
+export class SajuInputError extends Error {}
+
+function parseBirthDate(birthDate: string): { year: number; month: number; day: number } {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthDate);
+  if (!match) {
+    throw new SajuInputError(`birthDate 형식이 올바르지 않습니다: ${birthDate}`);
+  }
+  return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+}
+
+function parseBirthTime(birthTime: string): { hour: number; minute: number } {
+  const match = /^(\d{2}):(\d{2})$/.exec(birthTime);
+  if (!match) {
+    throw new SajuInputError(`birthTime 형식이 올바르지 않습니다: ${birthTime}`);
+  }
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+    throw new SajuInputError(`birthTime 값이 올바르지 않습니다: ${birthTime}`);
+  }
+  return { hour, minute };
+}
+
+function buildLunar(input: SajuInput, hour: number, minute: number): Lunar {
+  const { year, month, day } = parseBirthDate(input.birthDate);
+
+  if (input.calendarType === "SOLAR") {
+    return Solar.fromYmdHms(year, month, day, hour, minute, 0).getLunar();
+  }
+
+  const lunarMonth = input.isLeapMonth ? -month : month;
+  return Lunar.fromYmdHms(year, lunarMonth, day, hour, minute, 0);
+}
+
+/** ganSipsinHanja가 null이면 일주 자신(일간)을 뜻하며 "일간"으로 표기한다. */
+function buildPillar(
+  ganHanja: string,
+  zhiHanja: string,
+  ganSipsinHanja: string | null,
+  zhiSipsinHanja: string[],
+): Pillar {
+  return {
+    ganZhi: `${ganToHangul(ganHanja)}${zhiToHangul(zhiHanja)}`,
+    gan: ganToHangul(ganHanja),
+    zhi: zhiToHangul(zhiHanja),
+    ganHanja,
+    zhiHanja,
+    ganOhaeng: ganOhaeng(ganHanja),
+    zhiOhaeng: zhiOhaeng(zhiHanja),
+    ganSipsin: ganSipsinHanja ? sipsinToHangul(ganSipsinHanja) : "일간",
+    zhiSipsin: zhiSipsinHanja.map(sipsinToHangul),
+    animal: zhiToAnimal(zhiHanja),
+  };
+}
+
+function zhiToAnimal(zhiHanja: string): string {
+  const entry = JIJI_MAP[zhiHanja];
+  if (!entry) throw new Error(`알 수 없는 지지 한자: ${zhiHanja}`);
+  return entry.animal;
+}
+
+function emptyOhaengDistribution(): OhaengDistribution {
+  return { 목: 0, 화: 0, 토: 0, 금: 0, 수: 0 };
+}
+
+function addOhaeng(dist: OhaengDistribution, pillar: Pillar) {
+  dist[pillar.ganOhaeng] += 1;
+  dist[pillar.zhiOhaeng] += 1;
+}
+
+export function calculateSaju(input: SajuInput): SajuCalculationResult {
+  const assumedNoon = input.isTimeUnknown;
+  const { hour, minute } = input.isTimeUnknown
+    ? { hour: UNKNOWN_TIME_ASSUMED_HOUR, minute: UNKNOWN_TIME_ASSUMED_MINUTE }
+    : parseBirthTime(input.birthTime ?? "");
+
+  const lunar = buildLunar(input, hour, minute);
+  const solar = lunar.getSolar();
+
+  const eightChar = lunar.getEightChar();
+  eightChar.setSect(DAY_SECT);
+
+  const yearPillar = buildPillar(
+    eightChar.getYearGan(),
+    eightChar.getYearZhi(),
+    eightChar.getYearShiShenGan(),
+    eightChar.getYearShiShenZhi(),
+  );
+
+  const monthPillar = buildPillar(
+    eightChar.getMonthGan(),
+    eightChar.getMonthZhi(),
+    eightChar.getMonthShiShenGan(),
+    eightChar.getMonthShiShenZhi(),
+  );
+
+  const dayPillar = buildPillar(
+    eightChar.getDayGan(),
+    eightChar.getDayZhi(),
+    null, // 일간 자신은 십신이 없다 ("일간")
+    eightChar.getDayShiShenZhi(),
+  );
+
+  const timePillar = input.isTimeUnknown
+    ? null
+    : buildPillar(
+        eightChar.getTimeGan(),
+        eightChar.getTimeZhi(),
+        eightChar.getTimeShiShenGan(),
+        eightChar.getTimeShiShenZhi(),
+      );
+
+  const ohaengDistribution = emptyOhaengDistribution();
+  addOhaeng(ohaengDistribution, yearPillar);
+  addOhaeng(ohaengDistribution, monthPillar);
+  addOhaeng(ohaengDistribution, dayPillar);
+  if (timePillar) addOhaeng(ohaengDistribution, timePillar);
+
+  return {
+    engineVersion: SAJU_ENGINE_VERSION,
+    input,
+    resolvedSolar: {
+      year: solar.getYear(),
+      month: solar.getMonth(),
+      day: solar.getDay(),
+      hour: solar.getHour(),
+      minute: solar.getMinute(),
+    },
+    pillars: {
+      year: yearPillar,
+      month: monthPillar,
+      day: dayPillar,
+      time: timePillar,
+    },
+    dayMaster: {
+      gan: dayPillar.gan,
+      ohaeng: dayPillar.ganOhaeng,
+    },
+    ohaengDistribution,
+    meta: {
+      isTimeUnknown: input.isTimeUnknown,
+      assumedNoonForUnknownTime: assumedNoon,
+      daySect: DAY_SECT,
+    },
+  };
+}
