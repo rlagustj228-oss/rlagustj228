@@ -1,8 +1,23 @@
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
+import { prisma } from "@/lib/prisma";
+import { startOfTodayKst } from "@/utils/kstDate";
 
 const SESSION_COOKIE = "sajutalk_sid";
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 180; // 180일
+
+/** 관리자 대시보드의 "오늘 방문자"용 카운터. 신규 세션이 발급될 때만 1 증가한다
+ * (같은 방문자의 반복 요청은 세지 않는다) - 실패해도 본 흐름을 막지 않는다. */
+function trackNewVisitor() {
+  const date = startOfTodayKst();
+  prisma.dailyStat
+    .upsert({
+      where: { date },
+      create: { date, visitCount: 1 },
+      update: { visitCount: { increment: 1 } },
+    })
+    .catch(() => undefined);
+}
 
 /**
  * 회원가입 없이도 주문/사주 결과를 연결할 수 있는 익명 세션 식별자.
@@ -22,6 +37,7 @@ export async function getOrCreateSessionId(): Promise<string> {
     maxAge: SESSION_MAX_AGE_SECONDS,
     path: "/",
   });
+  trackNewVisitor();
   return sessionId;
 }
 

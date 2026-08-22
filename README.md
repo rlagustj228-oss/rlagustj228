@@ -36,6 +36,7 @@ npm install
 cp .env.example .env   # DATABASE_URL 등 값 채우기
 npm run db:migrate     # 로컬/Supabase PostgreSQL에 스키마 적용
 npm run db:seed        # 상품(1,900원 AI 사주 상세 분석) 시드
+npm run admin:create -- admin@example.com <비밀번호>   # 최초 관리자 계정 생성
 npm run dev
 npm run test            # 사주 계산 엔진 등 단위 테스트 (Vitest)
 ```
@@ -83,4 +84,7 @@ Prisma 7의 구조 변경(driver adapter, 커스텀 Client output, `prisma.confi
   webhook, `refundOrder`. 실제 DB로 정상승인/중복호출/금액조작/승인실패 시나리오 검증)
 - **PHASE 8 — 유료 결과 화면**: ✅ 완료 (`/result/[orderId]`, 미결제/타인 세션 차단을
   실제 요청으로 확인, 결과 공유 버튼)
-- **PHASE 9 — 관리자 페이지**: 다음 단계
+- **PHASE 9 — 관리자 페이지**: ✅ 완료 (`/admin` 로그인, `/admin/dashboard`,
+  `/admin/orders`, 환불. `npm run admin:create`로 최초 계정 생성, 실제 로그인/
+  권한 차단/환불 시나리오를 HTTP + 단위 테스트로 검증)
+- **PHASE 10 — SEO**: 다음 단계

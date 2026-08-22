@@ -186,6 +186,34 @@ Redis 등으로 교체 권장).
 기능을 추가했다(요구사항 29) — 공유 텍스트에는 키워드와 일주 간지만 포함하고
 이름·생년월일 등 개인정보는 절대 포함하지 않는다.
 
+### 관리자 페이지와 인증 구조 (PHASE 9)
+
+- **비밀번호**: `bcryptjs`(순수 JS, 서버리스 환경에서 네이티브 바인딩 이슈 없음)로
+  해시. 공개 회원가입 화면은 없다 — 최초 관리자 계정은
+  `npm run admin:create -- <email> <password>`(`scripts/create-admin.ts`)로
+  운영자가 직접 생성한다.
+- **세션**: 별도 세션 테이블 없이, `{adminId, exp}`를 HMAC-SHA256으로 서명한
+  httpOnly 쿠키(`lib/admin/session.ts`)로 구현했다. 서명 키는 `ADMIN_SESSION_SECRET`
+  환경변수(최초 제안 `.env.example`에는 없었지만, 서명 쿠키 방식을 채택하며 추가함 —
+  `openssl rand -base64 32` 등으로 충분히 무작위하게 생성해야 한다).
+- **가드**: 전역 `middleware.ts` 대신 `lib/admin/guard.ts`의 `requireAdminPage()`
+  (Server Component, 미인증 시 `/admin`으로 리다이렉트)와 `getAdminFromSession()`
+  (Route Handler, 미인증 시 401)를 각 관리자 페이지/API 최상단에서 호출한다.
+  Edge 런타임에서는 Node `crypto`(HMAC)를 쓸 수 없어, 관리자 라우트는 기본
+  Node.js 런타임(Route Handler/Server Component)에서만 동작하도록 이 방식을 택했다.
+- **대시보드**(`lib/admin/stats.ts`): 오늘(KST 기준, `utils/kstDate.ts`)
+  방문자/사주분석/결제건수/매출, 전체 주문/매출/환불액/결제전환율, 예상 정산액
+  (`총 매출 − 예상 PG수수료 − 환불액`, `ESTIMATED_PG_FEE_RATE`는 대략치이며 UI에도
+  "예상"으로 표기). "오늘 방문자"는 `lib/session.ts`에서 신규 익명 세션이 발급될
+  때만 `DailyStat.visitCount`를 증가시켜 집계한다(완전한 애널리틱스가 아닌, 신규
+  세션 수 기반 근사치임을 명시).
+- **주문 검색/상세**(`lib/admin/orders.ts`): 주문번호/상태/날짜/금액으로 검색,
+  상세 화면에서 상품·금액·상태·결제일·paymentKey·환불 여부를 보여준다.
+- **환불**: `/admin/orders/[orderId]`의 `RefundButton` -> `POST
+  /api/admin/orders/[orderId]/refund` -> PHASE 7의 `refundOrder()` 재사용. Toss
+  취소 API가 성공했을 때만 상태를 바꾼다. `lib/payments/refundOrder.test.ts`로
+  성공/실패/이미처리됨/존재하지않음 4개 시나리오를 실제 DB에 대해 검증했다.
+
 ## PHASE 로드맵
 
 | PHASE | 내용 | 상태 |
@@ -198,6 +226,6 @@ Redis 등으로 교체 권장).
 | 6 | 결제 (Toss 연동, /api/orders, /checkout, /payment/fail) | ✅ 완료 |
 | 7 | 결제 검증 (confirmOrder, webhook, refundOrder) | ✅ 완료 |
 | 8 | 유료 결과 화면 (/result/[orderId], 결과 공유) | ✅ 완료 |
-| 9 | 관리자 페이지 | 예정 |
+| 9 | 관리자 페이지 (/admin, 대시보드, 주문검색/환불) | ✅ 완료 |
 | 10 | SEO | 예정 |
 | 11 | 배포 | 예정 |
