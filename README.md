@@ -79,4 +79,6 @@ Prisma 7의 구조 변경(driver adapter, 커스텀 Client output, `prisma.confi
 - **PHASE 6 — 결제(Toss 연동)**: ✅ 완료 (`/api/orders`, `/checkout/[id]`,
   `/payment/fail`. 서버가 금액을 확정하고 클라이언트가 보낸 금액은 애초에 받지 않음을
   실제 요청으로 확인)
-- **PHASE 7 — 결제 검증**: 다음 단계
+- **PHASE 7 — 결제 검증**: ✅ 완료 (`confirmOrder` 3중 검증, `/payment/success`,
+  webhook, `refundOrder`. 실제 DB로 정상승인/중복호출/금액조작/승인실패 시나리오 검증)
+- **PHASE 8 — 유료 결과 화면**: 다음 단계

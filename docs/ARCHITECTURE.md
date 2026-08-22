@@ -133,6 +133,40 @@ Redis 등으로 교체 권장).
   전환한다(안전한 방향으로만 상태를 옮기므로 위조되어도 위험하지 않음).
 - `/payment/success`의 실제 결제 승인/검증 로직은 PHASE 7에서 구현한다.
 
+### 결제 검증 구조 (PHASE 7) — 실제 구현
+
+- `lib/toss/client.ts`: Toss REST API(승인/취소) 서버 전용 클라이언트. Secret Key는
+  이 파일에서만 사용하고, Basic Auth(`secretKey:` base64)로 호출한다.
+- `lib/payments/confirmOrder.ts`: 3중 검증을 코드로 강제한다.
+  1. **중복 검증**: Order가 이미 `PAID`면 Toss를 다시 호출하지 않고 즉시
+     idempotent 응답(`ALREADY_PAID`).
+  2. **금액 검증(사전)**: 리다이렉트 쿼리의 `amount`가 DB `Order.amount`와
+     다르면 Toss confirm API 자체를 호출하지 않는다.
+  3. Toss confirm 호출 시 **보내는 금액도 DB의 `Order.amount`**(쿼리 파라미터가
+     아님)를 사용한다.
+  4. **금액 검증(사후)**: 응답의 `status !== "DONE"` 이거나 `totalAmount`가
+     `Order.amount`와 다르면 즉시 취소 API를 호출해 승인을 되돌리고 `FAILED` 처리.
+  5. **중복 검증(원자적)**: `updateMany({ where: { orderId, status: "READY" } })`로
+     조건부 업데이트해 동시 요청 중 단 하나만 `PAID` 전환에 성공하도록 한다.
+     0 rows면 이미 다른 요청이 처리한 것으로 보고 idempotent 응답.
+  6. `Payment` 생성도 실패(고유키 충돌)하면 기존 레코드를 그대로 반환한다.
+- `/payment/success`: `searchParams`의 `paymentKey`/`orderId`/`amount`를 읽어
+  `confirmOrder()`를 호출한 뒤, 결과에 따라 성공/실패 화면을 보여준다.
+  **"success URL 도달 = 결제 완료"로 간주하지 않는다** — 반드시 `confirmOrder()`
+  내부에서 Toss confirm API 응답을 받아야 `PAID`로 바뀐다.
+- `POST /api/payments/webhook`: 웹훅 payload의 내용을 신뢰하지 않는다. `orderId`/
+  `paymentKey`만 꺼내 **같은 `confirmOrder()`를 재호출**할 뿐이며, `confirmOrder`는
+  매번 우리 시크릿 키로 Toss에 직접 재확인하므로 위조된 웹훅으로는 실제 결제 없이
+  `PAID`를 만들 수 없다. `WebhookEvent.eventId`로 중복 처리도 방지한다.
+- `lib/payments/ensureSajuReport.ts`: `SajuReport.orderId` UNIQUE 제약과 결합해
+  AI를 결제 건당 최대 1회만 호출한다. 결제 승인 직후(성공 페이지)와 결과 페이지의
+  지연 생성(재시도) 양쪽에서 안전하게 재사용된다.
+- `lib/payments/refundOrder.ts`: Toss 취소 API가 성공했을 때만 `Payment`/`Order`
+  상태를 바꾼다. 관리자 UI 연결은 PHASE 9.
+- **검증**: `lib/payments/confirmOrder.test.ts`가 실제 로컬 PostgreSQL에 대해
+  Toss API만 모킹한 상태로 정상 승인/중복 호출/금액 조작/승인 실패/사후 검증 실패
+  시나리오를 검증한다(6개 테스트, 실제 DB 트랜잭션까지 확인).
+
 ## PHASE 로드맵
 
 | PHASE | 내용 | 상태 |
@@ -143,7 +177,7 @@ Redis 등으로 교체 권장).
 | 4 | 무료 결과 화면 (/saju, /saju/free/[id]) | ✅ 완료 |
 | 5 | AI 분석 (lib/ai, OpenAI Responses API) | ✅ 완료 |
 | 6 | 결제 (Toss 연동, /api/orders, /checkout, /payment/fail) | ✅ 완료 |
-| 7 | 결제 검증 | 예정 |
+| 7 | 결제 검증 (confirmOrder, webhook, refundOrder) | ✅ 완료 |
 | 8 | 유료 결과 화면 | 예정 |
 | 9 | 관리자 페이지 | 예정 |
 | 10 | SEO | 예정 |
