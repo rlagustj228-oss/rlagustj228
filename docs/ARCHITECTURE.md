@@ -79,6 +79,18 @@ Supabase PostgreSQL의 연결 문자열을 그대로 `DATABASE_URL`에 넣고
 2. 주문 상태 검증: `READY` 상태에서만 승인 처리, 트랜잭션 + 조건부 UPDATE
 3. 중복 검증: `Payment.paymentKey` UNIQUE + 조건부 UPDATE 결과 0 rows면 idempotent 응답
 
+### 익명 세션과 무료 결과 접근 제어 (PHASE 4)
+
+회원가입 없이도 `lib/session.ts`가 `sajutalk_sid`라는 httpOnly 쿠키로 익명
+세션을 발급한다(POST /api/saju/calculate 최초 호출 시 생성). `BirthProfile.sessionId`에
+이 값을 저장하고, `/saju/free/[birthProfileId]` 페이지는 요청자의 세션 쿠키가
+저장된 `sessionId`와 일치할 때만 결과를 보여준다(불일치·부재 시 404). ID 자체가
+추측 불가능한 `cuid`이지만, 이 검사를 통해 다른 사람이 링크를 알아내도 개인 생년월일
+정보를 볼 수 없도록 이중으로 방어한다. `/api/saju/calculate`, 이후 `/api/orders`,
+`/api/admin/login` 등 민감한 엔드포인트에는 `lib/rateLimit.ts`의 in-memory
+sliding-window 제한을 적용한다(단일 인스턴스 기준 방어선이며, 트래픽이 늘면 Upstash
+Redis 등으로 교체 권장).
+
 ## PHASE 로드맵
 
 | PHASE | 내용 | 상태 |
@@ -86,7 +98,7 @@ Supabase PostgreSQL의 연결 문자열을 그대로 `DATABASE_URL`에 넣고
 | 1 | 프로젝트 생성 (Next.js/TS/Tailwind, 폴더 구조, env) | ✅ 완료 |
 | 2 | DB 설계 (Prisma schema, 로컬 마이그레이션 검증) | ✅ 완료 |
 | 3 | 사주 계산 엔진 (lib/saju, lunar-javascript 기반) | ✅ 완료 |
-| 4 | 무료 결과 화면 | 예정 |
+| 4 | 무료 결과 화면 (/saju, /saju/free/[id]) | ✅ 완료 |
 | 5 | AI 분석 | 예정 |
 | 6 | 결제 (Toss 연동) | 예정 |
 | 7 | 결제 검증 | 예정 |

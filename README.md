@@ -72,4 +72,6 @@ Prisma 7의 구조 변경(driver adapter, 커스텀 Client output, `prisma.confi
   시드 검증 완료)
 - **PHASE 3 — 사주 계산 엔진**: ✅ 완료 (`lib/saju`, `lunar-javascript` 기반, 계산 기준은
   [`docs/SAJU_RULES.md`](./docs/SAJU_RULES.md), `npm run test`로 검증)
-- **PHASE 4 — 무료 결과 화면**: 다음 단계
+- **PHASE 4 — 무료 결과 화면**: ✅ 완료 (`/saju` 입력 폼, `/saju/free/[id]` 결과 페이지,
+  익명 세션 기반 접근 제어)
+- **PHASE 5 — AI 분석**: 다음 단계

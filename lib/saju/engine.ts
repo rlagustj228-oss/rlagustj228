@@ -1,5 +1,13 @@
 import { Lunar, Solar } from "lunar-javascript";
-import { JIJI_MAP, ganOhaeng, ganToHangul, sipsinToHangul, zhiOhaeng, zhiToHangul } from "./hanja";
+import {
+  JIJI_MAP,
+  ganOhaeng,
+  ganToHangul,
+  sipsinToHangul,
+  zhiOhaeng,
+  zhiToHangul,
+  type Ohaeng,
+} from "./hanja";
 import type {
   OhaengDistribution,
   Pillar,
@@ -162,5 +170,38 @@ export function calculateSaju(input: SajuInput): SajuCalculationResult {
       assumedNoonForUnknownTime: assumedNoon,
       daySect: DAY_SECT,
     },
+  };
+}
+
+export interface YearGanZhi {
+  ganZhi: string; // 한글, 예: "병오"
+  gan: string;
+  zhi: string;
+  ganOhaeng: Ohaeng;
+  zhiOhaeng: Ohaeng;
+  animal: string;
+}
+
+/**
+ * 주어진 양력 연도의 세운(年柱, 그 해의 연간지)을 구한다. 절기(입춘) 기준 연도 경계와
+ * 어긋나지 않도록, 연도 한가운데(7월 1일 정오)를 기준 시각으로 사용한다 — 입춘은 2월
+ * 초순이므로 7월 1일은 어떤 해에도 그 해의 연주 구간 한가운데에 안전하게 위치한다.
+ * 연간 운세(무료 간단 코멘트, 유료 연도별 운세)에서 "올해/특정 연도의 오행" 산출에 쓰인다.
+ *
+ * 주의: 이 값은 특정 개인의 일간과 무관한, 그 해 자체의 간지다. 십신은 일간(개인)이
+ * 있어야 의미가 성립하므로 여기서는 계산하지 않는다.
+ */
+export function getYearPillar(year: number): YearGanZhi {
+  const solar = Solar.fromYmdHms(year, 7, 1, 12, 0, 0);
+  const eightChar = solar.getLunar().getEightChar();
+  const ganHanja = eightChar.getYearGan();
+  const zhiHanja = eightChar.getYearZhi();
+  return {
+    ganZhi: `${ganToHangul(ganHanja)}${zhiToHangul(zhiHanja)}`,
+    gan: ganToHangul(ganHanja),
+    zhi: zhiToHangul(zhiHanja),
+    ganOhaeng: ganOhaeng(ganHanja),
+    zhiOhaeng: zhiOhaeng(zhiHanja),
+    animal: zhiToAnimal(zhiHanja),
   };
 }
