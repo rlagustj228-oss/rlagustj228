@@ -205,3 +205,36 @@ export function getYearPillar(year: number): YearGanZhi {
     animal: zhiToAnimal(zhiHanja),
   };
 }
+
+export interface MonthGanZhi extends YearGanZhi {
+  month: number; // 1~12, 양력 월 기준
+}
+
+/**
+ * 주어진 양력 연도의 1~12월 월주(月柱)를 근사적으로 구한다. 각 월의 15일 정오를
+ * 기준 시각으로 사용한다 — 절기 절입일은 보통 매월 5~8일경이므로, 15일은 그 달의
+ * 절기 구간 안쪽에 안전하게 위치해 절입 경계와 겹칠 위험이 낮다.
+ *
+ * 주의: 이는 "그 달 중순 기준 월주"의 근사값이며, 월별 운세(유료 리포트의 보조 참고
+ * 자료)에만 사용한다. 특정 날짜의 정확한 월주가 필요한 경우(예: 실제 생년월일 계산)에는
+ * 반드시 calculateSaju()를 사용해야 한다.
+ */
+export function getMonthPillars(year: number): MonthGanZhi[] {
+  const months: MonthGanZhi[] = [];
+  for (let month = 1; month <= 12; month++) {
+    const solar = Solar.fromYmdHms(year, month, 15, 12, 0, 0);
+    const eightChar = solar.getLunar().getEightChar();
+    const ganHanja = eightChar.getMonthGan();
+    const zhiHanja = eightChar.getMonthZhi();
+    months.push({
+      month,
+      ganZhi: `${ganToHangul(ganHanja)}${zhiToHangul(zhiHanja)}`,
+      gan: ganToHangul(ganHanja),
+      zhi: zhiToHangul(zhiHanja),
+      ganOhaeng: ganOhaeng(ganHanja),
+      zhiOhaeng: zhiOhaeng(zhiHanja),
+      animal: zhiToAnimal(zhiHanja),
+    });
+  }
+  return months;
+}

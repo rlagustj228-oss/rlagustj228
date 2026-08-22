@@ -91,6 +91,28 @@ Supabase PostgreSQL의 연결 문자열을 그대로 `DATABASE_URL`에 넣고
 sliding-window 제한을 적용한다(단일 인스턴스 기준 방어선이며, 트래픽이 늘면 Upstash
 Redis 등으로 교체 권장).
 
+### AI 분석 구조 (PHASE 5)
+
+`lib/ai`는 계산된 사주 JSON을 해석만 하고, 절대 사주 자체(간지/오행/십신)를 다시
+계산하지 않는다.
+
+- `lib/ai/prompt.ts`: 프롬프트 생성(순수 함수, 네트워크 호출 없음). **이름/생년월일/
+  출생시간/출생국가·지역 등 원본 개인정보는 프롬프트에 포함하지 않는다** — 계산된
+  간지·오행·십신 같은 추상화된 데이터만 전달한다(민감정보 최소 전송, 요구사항 36).
+- `lib/ai/schema.ts`: 유료 리포트 구조화 출력 스키마(zod). OpenAI Responses API의
+  Structured Outputs(`zodTextFormat`)로 스키마를 그대로 강제한다.
+- `lib/ai/client.ts`: OpenAI 클라이언트, 기본 모델, 비용 추정치. 기본 모델은
+  2026-08 기준 GPT-5.6 계열 중 비용 효율이 가장 높은 `gpt-5.6-luna`(env
+  `OPENAI_MODEL`로 교체 가능) — 상품가 1,900원 대비 AI 비용을 최소화하기 위함
+  (요구사항 16). **`MODEL_PRICING_USD_PER_1M`의 단가는 대략치이므로 실제 정산/원가
+  계산 전 반드시 OpenAI 공식 가격 페이지에서 재확인·갱신할 것.**
+- `lib/ai/generateSajuPaidReport.ts`: 프롬프트 생성 -> `responses.parse()` 호출 ->
+  구조화된 결과 반환. **DB 저장(SajuReport/AiGenerationLog 생성)은 이 함수의 책임이
+  아니다** — 결제 검증 플로우(PHASE 7)가 "이미 SajuReport가 있으면 재호출하지 않는다"는
+  캐시 확인을 한 곳에서 강제하도록, 저장 책임을 호출부에 남겨두었다.
+- 무료 결과는 PHASE 4에서 이미 규칙 기반(`lib/saju/insights.ts`)으로 구현되어
+  AI를 전혀 호출하지 않는다.
+
 ## PHASE 로드맵
 
 | PHASE | 내용 | 상태 |
@@ -99,7 +121,7 @@ Redis 등으로 교체 권장).
 | 2 | DB 설계 (Prisma schema, 로컬 마이그레이션 검증) | ✅ 완료 |
 | 3 | 사주 계산 엔진 (lib/saju, lunar-javascript 기반) | ✅ 완료 |
 | 4 | 무료 결과 화면 (/saju, /saju/free/[id]) | ✅ 완료 |
-| 5 | AI 분석 | 예정 |
+| 5 | AI 분석 (lib/ai, OpenAI Responses API) | ✅ 완료 |
 | 6 | 결제 (Toss 연동) | 예정 |
 | 7 | 결제 검증 | 예정 |
 | 8 | 유료 결과 화면 | 예정 |
