@@ -113,6 +113,26 @@ Redis 등으로 교체 권장).
 - 무료 결과는 PHASE 4에서 이미 규칙 기반(`lib/saju/insights.ts`)으로 구현되어
   AI를 전혀 호출하지 않는다.
 
+### Toss 결제 연동 (PHASE 6)
+
+`@tosspayments/tosspayments-sdk`(v2, 결제위젯/주문서형) 최신 패키지를 사용한다.
+설치된 패키지에 번들된 타입 정의(`types/index.d.ts`)를 직접 확인해 최신 API로
+구현했다(오래된 `payment-widget-sdk`/v1 예제를 쓰지 않음).
+
+- `POST /api/orders`: 클라이언트는 `birthProfileId`만 보낸다. 서버가 `Product`
+  테이블에서 가격을 조회해 `Order.amount`를 확정하고(클라이언트가 보낸 `amount`
+  필드는 애초에 스키마에 없어 무시된다), 무작위 `orderId`로 `READY` 주문을 만든다.
+  본인 세션 소유의 `BirthProfile`에 대해서만 주문을 만들 수 있다.
+- `components/checkout/TossCheckout.tsx`: `loadTossPayments(NEXT_PUBLIC_TOSS_CLIENT_KEY)`
+  -> `tossPayments.widgets({ customerKey: ANONYMOUS })`(회원가입 없는 비회원 결제,
+  패키지가 공식 제공하는 `ANONYMOUS` 상수 사용) -> `setAmount`(서버가 내려준 금액) ->
+  `renderPaymentMethods`/`renderAgreement` -> `requestPayment({ orderId, orderName,
+  successUrl, failUrl })`(Redirect 방식).
+- `/payment/fail`: Toss가 붙여주는 `code`/`message`/`orderId` 쿼리 파라미터를 읽어
+  안내 문구를 보여주고, 해당 주문이 본인 세션 소유의 `READY` 상태일 때만 `FAILED`로
+  전환한다(안전한 방향으로만 상태를 옮기므로 위조되어도 위험하지 않음).
+- `/payment/success`의 실제 결제 승인/검증 로직은 PHASE 7에서 구현한다.
+
 ## PHASE 로드맵
 
 | PHASE | 내용 | 상태 |
@@ -122,7 +142,7 @@ Redis 등으로 교체 권장).
 | 3 | 사주 계산 엔진 (lib/saju, lunar-javascript 기반) | ✅ 완료 |
 | 4 | 무료 결과 화면 (/saju, /saju/free/[id]) | ✅ 완료 |
 | 5 | AI 분석 (lib/ai, OpenAI Responses API) | ✅ 완료 |
-| 6 | 결제 (Toss 연동) | 예정 |
+| 6 | 결제 (Toss 연동, /api/orders, /checkout, /payment/fail) | ✅ 완료 |
 | 7 | 결제 검증 | 예정 |
 | 8 | 유료 결과 화면 | 예정 |
 | 9 | 관리자 페이지 | 예정 |
