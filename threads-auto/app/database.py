@@ -13,15 +13,19 @@ from app.config import BASE_DIR, settings
 
 
 def _normalize_url(url: str) -> str:
-    """상대경로 SQLite 를 절대경로로 바꿔 실행 위치와 무관하게 같은 DB 를 쓴다."""
+    """상대경로 SQLite 를 절대경로로 바꿔 실행 위치와 무관하게 같은 DB 를 쓴다.
+
+    Windows 주의: 절대경로를 그대로 붙이면 'sqlite:///C:\\proj\\data\\x.db' 처럼
+    역슬래시가 들어가 URL 파싱이 흔들린다. as_posix() 로 슬래시 형태를 쓴다.
+    """
     prefix = "sqlite:///"
     if url.startswith(prefix) and not url.startswith(prefix + "/"):
         rel = url[len(prefix):]
-        if rel == ":memory:":
+        if rel in (":memory:", ""):
             return url
         abs_path = (BASE_DIR / rel).resolve()
         abs_path.parent.mkdir(parents=True, exist_ok=True)
-        return f"{prefix}{abs_path}"
+        return f"{prefix}{abs_path.as_posix()}"
     return url
 
 
@@ -81,6 +85,6 @@ def init_db() -> None:
     """테이블 생성. 운영에서 스키마가 바뀌면 Alembic 도입을 권장한다."""
     from app import models  # noqa: F401  (모든 모델을 metadata 에 등록시킨다)
 
-    if IS_SQLITE:
+    if IS_SQLITE and ":memory:" not in DATABASE_URL:
         Path(DATABASE_URL.replace("sqlite:///", "")).parent.mkdir(parents=True, exist_ok=True)
     models.Base.metadata.create_all(bind=engine)

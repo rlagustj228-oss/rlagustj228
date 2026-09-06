@@ -10,10 +10,29 @@ from app.config import settings
 _CONFIGURED = False
 
 
+def _force_utf8_console() -> None:
+    """Windows 콘솔이 cp949 라 한글 로그에서 UnicodeEncodeError 가 나는 것을 막는다.
+
+    출력이 파일/파이프로 리다이렉트되면 파이썬이 로캘 인코딩(cp949)을 쓰는데,
+    이모지나 일부 기호가 섞이면 로깅이 예외를 던지고 요청까지 실패한다.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="backslashreplace")
+        except (ValueError, OSError):
+            # 이미 닫혔거나 재설정할 수 없는 스트림이면 그냥 넘어간다.
+            pass
+
+
 def setup_logging() -> None:
     global _CONFIGURED
     if _CONFIGURED:
         return
+
+    _force_utf8_console()
 
     log_dir = settings.log_path
     log_dir.mkdir(parents=True, exist_ok=True)

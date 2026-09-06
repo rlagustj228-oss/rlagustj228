@@ -213,8 +213,9 @@ threads-auto/
 │   ├── utils/                  text · pii · crypto · timeutil
 │   ├── templates/              관리자 페이지 HTML
 │   └── static/                 CSS / JS
-├── tests/                      118개 테스트 + Threads Mock API
-├── deploy/                     systemd · nginx · Windows 실행 · 백업
+├── scripts/check_env.py        실행 전 자가 점검 (권장: 실행 전에 한 번)
+├── tests/                      128개 테스트 + Threads Mock API
+├── deploy/                     systemd · nginx · Windows 실행(.ps1/.bat) · 백업
 ├── .env.example
 ├── requirements.txt
 ├── Dockerfile
@@ -226,74 +227,154 @@ threads-auto/
 
 ## 5. 설치와 실행 — Windows (개발용)
 
+### 5-0. 가장 빠른 방법 (자동 스크립트)
+
+PowerShell을 열고 프로젝트 폴더에서 한 줄만 실행하면 된다.
+가상환경 생성 → 패키지 설치 → `.env` 생성(SECRET_KEY 자동 발급) → 자가 점검 → 서버 실행까지 전부 한다.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\deploy\run_windows.ps1
+```
+
+아래는 이걸 수동으로 하나씩 하는 방법이다.
+
 ### 5-1. Python 설치
 
-<https://www.python.org/downloads/> 에서 **Python 3.11 이상**을 받는다.
+<https://www.python.org/downloads/> 에서 **Python 3.12**를 받는다.
 설치 화면에서 **"Add python.exe to PATH"를 반드시 체크**한다.
 
+> **버전 주의**
+> - **3.11 미만**: `enum.StrEnum`이 없어 실행되지 않는다. 프로그램이 시작 시 명확히 알려준다.
+> - **3.14 이상**: `pydantic-core` / `bcrypt`의 Windows 휠이 아직 없을 수 있어
+>   `pip install`이 컴파일을 시도하다 실패한다. **3.12를 권장**한다.
+
 확인:
-```bat
+```powershell
 python --version
+py -0            # 설치된 파이썬 목록
 ```
 
 ### 5-2. 프로젝트 준비
 
-```bat
+```powershell
 cd C:\projects
 git clone <이 저장소 주소>
-cd threads-auto
+cd <저장소이름>\threads-auto
 ```
+
+> ⚠️ **반드시 `threads-auto` 폴더 안으로 들어가야 한다.**
+> 저장소 루트에도 `app` 폴더가 있어서(다른 프로젝트), 루트에서 실행하면
+> `ERROR: Error loading ASGI app. Could not import module "app.main".`
+> 이 뜬다. `dir`을 쳤을 때 `requirements.txt`가 보이는 위치가 맞다.
 
 ### 5-3. 가상환경 + 패키지
 
-```bat
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-### 5-4. .env 설정
+> `.venv\Scripts\python.exe`를 직접 부르므로 **`Activate.ps1`을 실행할 필요가 없다.**
+> PowerShell 실행 정책(`이 시스템에서 스크립트를 실행할 수 없으므로`) 오류를 아예 피한다.
+> 굳이 활성화하려면:
+> ```powershell
+> Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+> .\.venv\Scripts\Activate.ps1
+> ```
 
-```bat
+### 5-4. .env 설정 (선택)
+
+**`.env`가 없어도 실행된다.** 기본값(SQLite + `template` AI + 무료 구성)으로 돌아가고,
+시작 로그에 "SECRET_KEY가 예시값 그대로다" 경고가 뜬다.
+제대로 쓰려면 만든다.
+
+```powershell
 copy .env.example .env
+.\.venv\Scripts\python.exe -c "import secrets;print(secrets.token_urlsafe(48))"
 notepad .env
 ```
 
-최소한 이 두 개는 바꾼다.
+`SECRET_KEY`와 `ADMIN_PASSWORD`를 바꾼다.
 
-```
-SECRET_KEY=<아래 명령으로 생성한 값>
-ADMIN_PASSWORD=<직접 정한 비밀번호>
-```
-
-```bat
-python -c "import secrets;print(secrets.token_urlsafe(48))"
-```
+> ⚠️ **메모장 저장 시 인코딩을 반드시 `UTF-8`로 둔다.**
+> `.env.example`에 한글 주석이 있어서 `ANSI`(cp949)로 저장하면 실행 시 오류가 난다.
+> 이미 그렇게 저장했다면:
+> ```powershell
+> Get-Content .env | Set-Content -Encoding utf8 .env.fixed
+> Move-Item -Force .env.fixed .env
+> ```
 
 ### 5-5. DB 생성
 
-첫 실행 때 자동으로 만들어진다. 미리 만들고 싶으면:
+**첫 실행 때 자동으로 만들어진다.** `data\`와 `logs\` 폴더도 자동 생성된다.
+미리 만들고 싶으면:
 
-```bat
-python -c "from app import bootstrap; bootstrap.run()"
+```powershell
+.\.venv\Scripts\python.exe -c "from app import bootstrap; bootstrap.run()"
 ```
 
-### 5-6. 서버 실행
+### 5-6. 실행 전 자가 점검 (권장)
 
-```bat
-uvicorn app.main:app --host 127.0.0.1 --port 8000
+서버를 띄우기 전에 지금 상태로 실행 가능한지 항목별로 확인한다.
+
+```powershell
+.\.venv\Scripts\python.exe scripts\check_env.py
 ```
 
-또는 `deploy\run_windows.bat`을 더블클릭한다.
+점검 항목: 프로젝트 위치 · 파이썬 버전 · 가상환경 · 의존성 · 타임존 데이터 ·
+`.env` 인코딩 · `app.main:app` import · DB 초기화 · 초기 데이터 · 포트 · 페이지 응답 · 로그인.
+문제가 있으면 **원인과 해결 명령까지** 같이 출력한다.
 
-### 5-7. 관리자 페이지 접속
+### 5-7. 서버 실행
 
-브라우저에서 <http://localhost:8000> → `.env`의 `ADMIN_USERNAME` / `ADMIN_PASSWORD`로 로그인.
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
 
-> **주의**: Windows PC에서 실행하면 **PC를 끄는 순간 자동 게시도 멈춘다.**
+가상환경을 활성화했다면 요청하신 형태 그대로도 된다.
+
+```powershell
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+정상 기동 시 로그:
+
+```
+threads-auto 기동. 환경=development 타임존=Asia/Seoul
+AI 프로바이더=template / 임베딩=local
+무료 구성이다. 외부 AI 요금이 발생하지 않는다.
+스케줄러 시작 (타임존 Asia/Seoul, 등록 잡 7개, tick 60초)
+INFO:     Uvicorn running on http://127.0.0.1:8000
+```
+
+### 5-8. 관리자 페이지 접속
+
+브라우저에서 <http://127.0.0.1:8000> 을 연다.
+로그인하지 않았으면 `/login`으로 자동 이동한다.
+`.env`의 `ADMIN_USERNAME` / `ADMIN_PASSWORD`로 로그인한다
+(`.env`를 안 만들었다면 기본값 `admin` / `change-this-password`).
+
+### 5-9. Windows 실행 오류 대처표
+
+| 화면에 뜨는 오류 | 원인 | 해결 |
+|---|---|---|
+| `Could not import module "app.main"` | 폴더 위치가 잘못됨 | `cd`로 `threads-auto` 폴더로 이동 (`dir`에 `requirements.txt`가 보여야 함) |
+| `No module named uvicorn` | 가상환경이 아닌 전역 파이썬으로 실행 | `.\.venv\Scripts\python.exe -m uvicorn ...` 처럼 전체 경로로 실행 |
+| `cannot import name 'StrEnum' from 'enum'` | Python 3.10 이하 | Python 3.12 설치 후 `py -3.12 -m venv .venv` 로 가상환경 재생성 |
+| `error: Microsoft Visual C++ 14.0 or greater is required` (pip 설치 중) | Python 3.14 등에서 휠이 없어 소스 빌드 시도 | Python 3.12 로 가상환경을 다시 만든다 |
+| `Activate.ps1 ... 실행할 수 없습니다` | PowerShell 실행 정책 | 활성화하지 말고 `.\.venv\Scripts\python.exe`를 직접 부른다 |
+| `UnicodeDecodeError` (기동 즉시) | `.env`를 메모장 ANSI로 저장 | 위 5-4의 `Set-Content -Encoding utf8` 명령으로 변환 |
+| `ZoneInfoNotFoundError: 'Asia/Seoul'` | `tzdata` 미설치 | `.\.venv\Scripts\python.exe -m pip install tzdata` |
+| `[Errno 10048] ... 각 소켓 주소에 대해 하나의 사용만이...` | 포트 8000 사용 중 | `--port 8001` 로 바꾸거나 `netstat -ano \| findstr :8000` → `taskkill /PID <숫자> /F` |
+| 한글 로그가 `???`로 깨짐 | 콘솔 인코딩 | `$env:PYTHONUTF8="1"` 후 실행 (프로그램이 자동 보정도 한다) |
+| 방화벽 허용 창이 뜸 | `--host 0.0.0.0` 사용 | 로컬 개발은 `--host 127.0.0.1` 을 쓴다 |
+
+> **`--reload` 주의**: `--reload`를 붙이면 파일이 바뀔 때마다 재기동되면서
+> 스케줄러도 재시작된다. 개발 중에는 괜찮지만, 실제로 게시를 돌릴 때는 붙이지 않는다.
+
+> ⚠️ **Windows PC에서 실행하면 PC를 끄는 순간 자동 게시도 멈춘다.**
 > 실제 운영은 반드시 [클라우드 서버](#11-클라우드-서버-배포-무료-24시간)에 올린다.
-
----
 
 ## 6. 설치와 실행 — Linux 서버 (운영용)
 
@@ -665,6 +746,16 @@ Threads OAuth는 HTTPS redirect URI를 요구한다. 도메인이 없다면:
 
 ## 12. 정상 작동 확인 테스트
 
+### 12-0. 자가 점검 (가장 먼저)
+
+```bash
+python scripts/check_env.py            # Windows: .\.venv\Scripts\python.exe scripts\check_env.py
+```
+
+파이썬 버전 · 의존성 · `.env` · DB 초기화 · import · 포트 · 페이지 응답 · 로그인까지
+한 번에 확인하고, 실패 항목마다 해결 명령을 알려준다.
+마지막에 "실행 가능하다"가 뜨면 그대로 서버를 띄우면 된다.
+
 ### 12-1. 서버가 살아 있는지
 
 ```bash
@@ -717,7 +808,7 @@ docker compose restart app        # 또는 sudo systemctl restart threads-auto
 ### 12-7. 자동화 테스트
 
 ```bash
-pytest          # 118개 테스트 (실제 API 없이 Mock 으로 검증)
+pytest          # 128개 테스트 (실제 API 없이 Mock 으로 검증)
 ```
 
 ---

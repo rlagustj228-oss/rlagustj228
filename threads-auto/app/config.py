@@ -6,7 +6,7 @@ import hashlib
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import field_validator
+from pydantic import ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -142,9 +142,30 @@ class Settings(BaseSettings):
         return self.ai_provider.lower() == "openai" or self.embedding_provider.lower() == "openai"
 
 
+class ConfigError(RuntimeError):
+    """.env 를 읽지 못했을 때. 원인을 바로 알 수 있게 메시지를 다듬는다."""
+
+
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    env_path = BASE_DIR / ".env"
+    try:
+        return Settings()
+    except UnicodeDecodeError as exc:
+        # 메모장에서 'ANSI'(cp949)로 저장하면 여기서 걸린다.
+        raise ConfigError(
+            f"{env_path} 를 UTF-8 로 읽지 못했다.\n"
+            "메모장에서 저장할 때 인코딩을 'UTF-8' 로 바꿔 다시 저장한다.\n"
+            "  (메모장 → 다른 이름으로 저장 → 인코딩: UTF-8)\n"
+            "PowerShell 로 고치려면:\n"
+            "  Get-Content .env | Set-Content -Encoding utf8 .env.fixed; "
+            "Move-Item -Force .env.fixed .env"
+        ) from exc
+    except ValidationError as exc:
+        raise ConfigError(
+            f"{env_path} 의 값이 잘못됐다.\n{exc}\n"
+            "숫자 항목에 글자가 들어갔거나, 값에 따옴표가 잘못 붙었는지 확인한다."
+        ) from exc
 
 
 settings = get_settings()
