@@ -1,0 +1,31 @@
+# Linux 서버에서 Docker 없이 24시간 돌릴 때 쓰는 systemd 유닛.
+#   sudo cp deploy/threads-auto.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now threads-auto
+#   journalctl -u threads-auto -f        # 로그 보기
+[Unit]
+Description=threads-auto (Threads 자동 게시)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/threads-auto
+Environment="PATH=/home/ubuntu/threads-auto/.venv/bin:/usr/bin:/bin"
+ExecStart=/home/ubuntu/threads-auto/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
+Restart=always
+RestartSec=5
+# 죽어도 계속 살린다. PC 를 꺼도 서버는 계속 돈다.
+StartLimitIntervalSec=0
+
+# 보안
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/home/ubuntu/threads-auto/data /home/ubuntu/threads-auto/logs
+
+[Install]
+WantedBy=multi-user.target

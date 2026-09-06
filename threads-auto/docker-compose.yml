@@ -1,0 +1,50 @@
+# ---------------------------------------------------------------------------
+# 기본: SQLite 한 컨테이너로 끝난다 (무료 VPS 1GB 램에서도 충분히 돈다)
+#   docker compose up -d
+#
+# PostgreSQL 로 가려면:
+#   1) .env 의 DATABASE_URL 을 postgresql+psycopg://... 로 바꾼다
+#   2) requirements.txt 의 psycopg 주석을 푼다
+#   3) docker compose --profile postgres up -d
+# ---------------------------------------------------------------------------
+services:
+  app:
+    build: .
+    image: threads-auto:latest
+    container_name: threads-auto
+    restart: unless-stopped          # 서버가 재부팅돼도 자동으로 다시 뜬다
+    env_file: .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data             # SQLite DB 보존
+      - ./logs:/app/logs             # 로그 보존
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/healthz"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  db:
+    profiles: ["postgres"]
+    image: postgres:16-alpine
+    container_name: threads-auto-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: threads
+      POSTGRES_PASSWORD: change-this-password
+      POSTGRES_DB: threads_auto
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U threads"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:

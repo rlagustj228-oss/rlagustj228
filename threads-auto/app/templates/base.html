@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · {{ app_name }}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">threads-auto<small>Threads 자동 운영</small></div>
+    <nav class="nav">
+      <a href="/" class="{{ 'active' if active == '/' else '' }}">대시보드</a>
+      <a href="/contents" class="{{ 'active' if active == '/contents' else '' }}">콘텐츠 관리</a>
+      <a href="/categories" class="{{ 'active' if active == '/categories' else '' }}">카테고리 · 프롬프트</a>
+      <a href="/settings" class="{{ 'active' if active == '/settings' else '' }}">설정 · 연결</a>
+      <a href="/logs" class="{{ 'active' if active == '/logs' else '' }}">로그</a>
+    </nav>
+    <div class="sidebar-foot">
+      {{ username }}<br>
+      <button id="logout-btn" class="btn-sm" style="margin-top:8px">로그아웃</button>
+    </div>
+  </aside>
+  <main class="main">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+<div id="toast"></div>
+<script src="/static/app.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

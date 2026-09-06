@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar"><h1>카테고리 · 프롬프트 · 금칙어</h1></div>
+
+<div class="card">
+  <h2>카테고리</h2>
+  <p class="muted" style="margin-top:0">
+    가중치가 클수록 자주 뽑힌다. "출처 확인 필요"를 켜면 그 카테고리 글은 자동 게시하지 않고
+    승인 대기(NEEDS_REVIEW)로 들어간다.
+  </p>
+  <table>
+    <thead><tr>
+      <th>이름</th><th style="width:70px">가중치</th><th style="width:80px">일일한도</th>
+      <th style="width:90px">출처확인</th><th style="width:70px">활성</th>
+      <th>소재(/ 로 구분)</th><th style="width:110px"></th>
+    </tr></thead>
+    <tbody id="cat-rows"></tbody>
+  </table>
+  <div class="hr"></div>
+  <h3>새 카테고리</h3>
+  <div class="grid c2">
+    <div>
+      <label>이름</label><input id="nc-name" placeholder="예: 자취 꿀팁">
+      <label>설명</label><input id="nc-desc">
+      <label>소재 (/ 로 구분)</label><input id="nc-seeds" placeholder="자취 요리 / 원룸 정리 / 관리비">
+    </div>
+    <div>
+      <label>AI 지시문 (이 카테고리에만 적용)</label>
+      <textarea id="nc-hint" style="min-height:70px"></textarea>
+      <div class="row" style="margin-top:8px">
+        <div style="flex:1"><label>가중치</label><input id="nc-weight" type="number" value="10" min="1" max="100"></div>
+        <div style="flex:1"><label>일일 한도(0=무제한)</label><input id="nc-limit" type="number" value="0" min="0"></div>
+      </div>
+      <label class="inline" style="margin-top:10px">
+        <input type="checkbox" id="nc-source"> 출처 확인 필요 (뉴스·연예 등)
+      </label>
+      <button id="btn-add-cat" class="btn-primary" style="margin-top:10px">추가</button>
+    </div>
+  </div>
+</div>
+
+<div style="height:14px"></div>
+
+<div class="grid c2">
+  <div class="card">
+    <h2>금칙어</h2>
+    <div class="row">
+      <input id="nw-word" placeholder="차단할 단어" style="flex:1">
+      <select id="nw-sev" style="width:110px">
+        <option value="block">차단</option><option value="warn">주의</option>
+      </select>
+      <button id="btn-add-word">추가</button>
+    </div>
+    <div class="hr"></div>
+    <div id="word-list" class="row"></div>
+  </div>
+
+  <div class="card">
+    <h2>AI 프롬프트</h2>
+    <p class="muted" style="margin-top:0">
+      user 프롬프트에는 <code>{category}</code>, <code>{category_hint}</code>,
+      <code>{format_name}</code>, <code>{format_guide}</code>, <code>{topic_seed}</code>,
+      <code>{recent_topics}</code> 자리표시자를 쓸 수 있다.
+    </p>
+    <label>system 프롬프트</label>
+    <textarea id="p-system" style="min-height:180px"></textarea>
+    <label>user 프롬프트</label>
+    <textarea id="p-user" style="min-height:140px"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button id="btn-save-prompt" class="btn-primary">저장</button>
+      <button id="btn-reset-prompt">기본값으로 되돌리기</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/categories.js"></script>{% endblock %}

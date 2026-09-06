@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar">
+  <h1>대시보드</h1>
+  <div class="row">
+    <button id="btn-generate">AI 글 생성</button>
+    <button id="btn-fill">큐 채우기</button>
+    <button id="btn-plan">예약 배정</button>
+    <button id="btn-stop" class="btn-danger">자동게시 긴급 OFF</button>
+    <button id="btn-resume" class="btn-ok">재개</button>
+  </div>
+</div>
+
+<div id="alert-area"></div>
+
+<div class="grid c4" id="stats"></div>
+
+<div style="height:14px"></div>
+
+<div class="grid c2">
+  <div class="card">
+    <h2>Threads API 상태</h2>
+    <div id="api-status" class="muted">불러오는 중...</div>
+    <div class="hr"></div>
+    <div class="row">
+      <button id="btn-verify" class="btn-sm">연결 확인</button>
+      <button id="btn-quota" class="btn-sm">게시 쿼터 조회</button>
+      <button id="btn-refresh-token" class="btn-sm">토큰 갱신</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>AI 상태 (비용)</h2>
+    <div id="ai-status" class="muted">불러오는 중...</div>
+    <div class="hr"></div>
+    <button id="btn-test-ai" class="btn-sm">AI 1회 테스트 생성</button>
+  </div>
+</div>
+
+<div style="height:14px"></div>
+
+<div class="grid c2">
+  <div class="card">
+    <h2>다가오는 예약</h2>
+    <table><tbody id="upcoming"></tbody></table>
+  </div>
+  <div class="card">
+    <h2>스케줄러 작업</h2>
+    <table><tbody id="jobs"></tbody></table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/dashboard.js"></script>{% endblock %}

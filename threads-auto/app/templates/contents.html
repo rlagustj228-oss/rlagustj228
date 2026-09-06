@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar">
+  <h1>콘텐츠 관리</h1>
+  <div class="row">
+    <button id="btn-new">직접 작성</button>
+    <button id="btn-gen" class="btn-primary">AI 글 생성</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="row">
+    <select id="f-status" style="width:170px">
+      <option value="">전체 상태</option>
+      <option value="QUEUED">QUEUED (대기)</option>
+      <option value="SCHEDULED">SCHEDULED (예약)</option>
+      <option value="NEEDS_REVIEW">NEEDS_REVIEW (승인 대기)</option>
+      <option value="POSTED">POSTED (게시됨)</option>
+      <option value="FAILED">FAILED (실패)</option>
+      <option value="CANCELLED">CANCELLED (취소)</option>
+      <option value="REJECTED">REJECTED (폐기)</option>
+      <option value="DRAFT">DRAFT</option>
+    </select>
+    <select id="f-category" style="width:180px"><option value="">전체 카테고리</option></select>
+    <input id="f-q" placeholder="본문/소재 검색" style="width:220px">
+    <button id="btn-search">검색</button>
+    <span class="muted" id="count-label"></span>
+  </div>
+</div>
+
+<div style="height:12px"></div>
+<div class="card">
+  <table>
+    <thead><tr>
+      <th style="width:52px">ID</th><th style="width:110px">상태</th><th style="width:110px">카테고리</th>
+      <th>본문</th><th style="width:130px">예약/게시</th><th style="width:60px">품질</th>
+      <th style="width:240px">작업</th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="row" style="margin-top:12px;justify-content:center">
+    <button id="prev" class="btn-sm">이전</button>
+    <span id="page-label" class="muted"></span>
+    <button id="next" class="btn-sm">다음</button>
+  </div>
+</div>
+
+<div id="modal-root"></div>
+{% endblock %}
+{% block scripts %}<script src="/static/contents.js"></script>{% endblock %}

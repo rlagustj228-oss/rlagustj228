@@ -1,0 +1,32 @@
+# --- web ---
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+jinja2==3.1.5
+python-multipart==0.0.20
+itsdangerous==2.2.0
+
+# --- config / validation ---
+pydantic==2.10.5
+pydantic-settings==2.7.1
+python-dotenv==1.0.1
+
+# --- db ---
+SQLAlchemy==2.0.37
+# PostgreSQL 전환 시 아래 주석 해제 (SQLite만 쓸 거면 불필요)
+# psycopg[binary]==3.2.3
+
+# --- scheduler ---
+APScheduler==3.11.0
+tzdata==2025.1
+
+# --- http (모든 외부 API 는 httpx 로 직접 호출한다. 유료 SDK 의존성 없음) ---
+httpx==0.28.1
+
+# --- auth / security ---
+bcrypt==4.2.1
+PyJWT==2.10.1
+cryptography==44.0.0   # DB 에 저장하는 액세스 토큰 암호화(Fernet)
+
+# --- test ---
+pytest==8.3.4
+pytest-asyncio==0.25.2

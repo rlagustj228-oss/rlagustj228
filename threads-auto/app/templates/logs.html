@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar">
+  <h1>로그</h1>
+  <div class="row">
+    <button id="tab-posts" class="btn-primary btn-sm">게시 로그</button>
+    <button id="tab-ai" class="btn-sm">AI 생성 로그</button>
+    <button id="tab-events" class="btn-sm">시스템 이벤트</button>
+    <button id="btn-reload" class="btn-sm">새로고침</button>
+  </div>
+</div>
+<div class="card">
+  <table>
+    <thead id="log-head"></thead>
+    <tbody id="log-rows"></tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/logs.js"></script>{% endblock %}

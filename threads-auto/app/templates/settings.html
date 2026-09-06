@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar"><h1>설정 · 연결</h1></div>
+<div id="oauth-msg"></div>
+
+<div class="card">
+  <h2>Threads 계정 연결</h2>
+  <div id="conn-info" class="muted">불러오는 중...</div>
+  <div class="hr"></div>
+  <div class="row">
+    <a class="btn btn-primary" href="/oauth/threads/start">Threads 로 로그인해서 연결</a>
+    <button id="btn-verify">연결 확인</button>
+    <button id="btn-refresh">토큰 갱신</button>
+    <button id="btn-disconnect" class="btn-danger">연결 해제</button>
+  </div>
+  <p class="muted" style="margin-bottom:0">
+    장기 토큰은 60일 뒤 만료된다. 만료 후에는 갱신이 불가능하므로 이 프로그램이 매일 04:10 에
+    자동 갱신을 시도한다. 서버를 60일 넘게 꺼두면 재연결이 필요하다.
+  </p>
+</div>
+
+<div style="height:14px"></div>
+
+<div class="grid c2">
+  <div class="card">
+    <h2>자동 게시</h2>
+    <label class="inline"><input type="checkbox" id="s-autopost"> 자동 게시 사용</label>
+    <label class="inline"><input type="checkbox" id="s-autogen"> AI 자동 생성으로 큐 채우기</label>
+    <label>하루 게시 개수</label><input id="s-daily" type="number" min="0" max="50">
+    <label>최소 게시 간격(분)</label><input id="s-gap" type="number" min="0" max="1440">
+    <label>스케줄 모드</label>
+    <select id="s-mode">
+      <option value="fixed">fixed — 정해진 시각에 게시</option>
+      <option value="random">random — 시간대 안에서 랜덤</option>
+    </select>
+    <label>고정 시각 (fixed 모드, 쉼표 구분)</label>
+    <input id="s-times" placeholder="08:30,12:30,18:30,21:30">
+    <div class="row">
+      <div style="flex:1"><label>랜덤 시작</label><input id="s-start" placeholder="08:00"></div>
+      <div style="flex:1"><label>랜덤 종료</label><input id="s-end" placeholder="23:00"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>큐 · 안전장치 · AI</h2>
+    <div class="row">
+      <div style="flex:1"><label>큐 목표 개수</label><input id="s-qtarget" type="number" min="0"></div>
+      <div style="flex:1"><label>큐 최소 개수</label><input id="s-qmin" type="number" min="0"></div>
+    </div>
+    <div class="row">
+      <div style="flex:1"><label>연속 실패 자동중지</label><input id="s-maxfail" type="number" min="1"></div>
+      <div style="flex:1"><label>게시 재시도 횟수</label><input id="s-retry" type="number" min="0" max="10"></div>
+    </div>
+    <label>중복 판정 기준 (0~1, 높을수록 관대)</label>
+    <input id="s-sim" type="number" step="0.01" min="0" max="1">
+    <label>AI 프로바이더</label>
+    <select id="s-ai">
+      <option value="template">template — LLM 없음, 요금 0원</option>
+      <option value="gemini">gemini — Google 무료 티어</option>
+      <option value="groq">groq — Groq 무료 티어</option>
+      <option value="openrouter">openrouter — :free 모델이면 0원</option>
+      <option value="ollama">ollama — 내 서버 로컬 실행, 0원</option>
+      <option value="openai">openai — 유료</option>
+      <option value="mock">mock — 테스트용</option>
+    </select>
+    <label>임베딩(중복검사)</label>
+    <select id="s-emb">
+      <option value="local">local — 외부 호출 없음, 0원</option>
+      <option value="gemini">gemini — 무료 티어, 의미 비교 정확</option>
+      <option value="openai">openai — 유료</option>
+    </select>
+    <div id="cost-note" style="margin-top:10px"></div>
+    <button id="btn-save" class="btn-primary" style="margin-top:14px">설정 저장</button>
+  </div>
+</div>
+
+<div style="height:14px"></div>
+
+<div class="card">
+  <h2>Threads 공식 API 지원 범위</h2>
+  <table>
+    <thead><tr><th style="width:220px">기능</th><th style="width:120px">지원</th><th>비고</th></tr></thead>
+    <tbody>
+      <tr><td>텍스트 게시</td><td class="ok">지원</td><td>POST /{user-id}/threads → /threads_publish</td></tr>
+      <tr><td>이미지 게시</td><td class="ok">지원</td><td>공개 접근 가능한 image_url 이 필요하다</td></tr>
+      <tr><td>링크 첨부</td><td class="ok">지원</td><td>TEXT 컨테이너의 link_attachment</td></tr>
+      <tr><td>게시물 조회</td><td class="ok">지원</td><td>GET /{media-id}, GET /{user-id}/threads</td></tr>
+      <tr><td>게시물 삭제</td><td class="ok">지원</td><td>DELETE /{media-id} · threads_delete 권한 · 24시간 100회</td></tr>
+      <tr><td>게시 쿼터 조회</td><td class="ok">지원</td><td>threads_publishing_limit · 24시간 250건</td></tr>
+      <tr><td>게시물 수정</td><td class="err">미지원</td><td>공식 API 에 수정 엔드포인트가 없다 → 삭제 후 재게시로 대체</td></tr>
+      <tr><td>서버측 예약 게시</td><td class="err">미지원</td><td>Threads 가 예약을 대신 해주지 않는다 → 이 프로그램 스케줄러가 처리</td></tr>
+      <tr><td>초안 저장</td><td class="err">미지원</td><td>초안은 이 프로그램 DB 에만 저장된다</td></tr>
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/settings.js"></script>{% endblock %}
